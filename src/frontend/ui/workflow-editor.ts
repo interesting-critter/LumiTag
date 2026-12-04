@@ -4,7 +4,7 @@
  * Lets the user create a new workflow or edit an existing one.
  * Rules are edited inline: merge (primary + targets) or delete (targets).
  */
-import { emptyWorkflow, validateWorkflowName } from '../../shared/workflow'
+import { emptyWorkflow, validateWorkflowName, dedupeTargets, normalizeRule } from '../../shared/workflow'
 import type { Workflow, WorkflowRule } from '../../shared/workflow'
 import type { DialogHost } from './dialogs'
 import { openOverlay, setActions, type OverlayHandle } from './dialog-host'
@@ -17,7 +17,7 @@ import {
   setDisabled,
   text,
 } from './dom'
-import { tagKey, dedupeTargets, normalizeRule } from '../../shared/workflow'
+import { tagKey } from '../tag-index'
 
 interface RuleRow {
   op: 'merge' | 'delete'
@@ -97,9 +97,8 @@ export function openWorkflowEditor(host: DialogHost, workflow?: Workflow): void 
       rowEl.appendChild(el('span', {}, [' Tags: ', targetsInput]))
 
       // Remove button
-      const removeBtn = button({
-        class: 'lt-btn lt-btn--danger-ghost',
-        text: 'Remove',
+      const removeBtn = button('Remove', {
+        variant: 'danger-ghost',
         onClick: () => {
           const idx = rows.indexOf(row)
           if (idx >= 0) rows.splice(idx, 1)
@@ -111,9 +110,8 @@ export function openWorkflowEditor(host: DialogHost, workflow?: Workflow): void 
     }
 
     // Add rule button
-    const addBtn = button({
-      class: 'lt-btn lt-btn--ghost',
-      text: 'Add rule',
+    const addBtn = button('Add rule', {
+      variant: 'ghost',
       onClick: () => {
         rows.push({ op: 'merge', primary: '', targets: '' })
         renderRules()

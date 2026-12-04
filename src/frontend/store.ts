@@ -312,27 +312,7 @@ function sameArray(a: readonly unknown[], b: readonly unknown[]): boolean {
 }
 
 /** Compare two workflows by identity (id, name, rules, timestamps). */
-function sameWorkflow(a: Workflow, b: Workflow): boolean {
-  if (a.id !== b.id) return false
-  if (a.name !== b.name) return false
-  if (JSON.stringify(a.rules) !== JSON.stringify(b.rules)) return false
-  return a.createdAt === b.createdAt && a.updatedAt === b.updatedAt
-}
-
-/** Compare two arrays element-by-element; true if equal. */
-function sameArray(a: readonly unknown[], b: readonly unknown[]): boolean {
-  if (!Array.isArray(a) || !Array.isArray(b)) return false
-  for (let i = 0; i < a.length && i < b.length; i++) {
-    if (a[i] !== b[i]) return false
-  }
-  return a.length === b.length
-}
-
-/** Compare two workflows by id, name, rules, createdAt/updatedAt. */
-function sameWorkflow(
-  a: Workflow,
-  b: Workflow,
-): boolean {
+export function sameWorkflow(a: Workflow, b: Workflow): boolean {
   if (a.id !== b.id) return false
   if (a.name !== b.name) return false
   if (JSON.stringify(a.rules) !== JSON.stringify(b.rules)) return false
@@ -384,6 +364,8 @@ interface StoreState {
   activeFilterTagKeys: Set<string>
   selectedCharacterIds: Set<string>
   selectedAssignTagKeys: Set<string>
+  /** Saved workflows, newest last. */
+  workflows: Workflow[]
   reports: OperationReport[]
   activeReportOpId: string | null
 }
@@ -1497,9 +1479,9 @@ export class TagManagerStore {
       if (!workflow) return
       for (const rule of workflow.rules) {
         if (rule.op === 'merge') {
-          await this.runMergeTags(rule.primaryTag, rule.targetTags)
+          await this.actions.runMergeTags(rule.primaryTag, rule.targetTags)
         } else {
-          await this.runDeleteTags(rule.targetTags)
+          await this.actions.runDeleteTags(rule.targetTags)
         }
       }
     },

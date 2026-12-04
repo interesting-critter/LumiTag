@@ -316,6 +316,7 @@ function makeView(overrides: Partial<StoreView> = {}): StoreView {
     tagQuery: '',
     tagQueryErrors: [],
     tagQueryIsCharacterMode: false,
+    workflows: [],
     tagQueryCharacters: [],
     tagSort: 'name_asc',
     tagCountFilter: '',

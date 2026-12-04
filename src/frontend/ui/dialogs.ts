@@ -261,7 +261,7 @@ async function requestConfirm(
     // Preserve each overlay's prior inline visibility and restore it after the
     // host confirmation resolves (including cancel/error paths).
     const portal = portalParent(host.root)
-    const overlays = [...portal.querySelectorAll<HTMLElement>('.lt-dialog-overlay')]
+    const overlays = Array.from(portal.querySelectorAll<HTMLElement>('.lt-dialog-overlay'))
     const priorVisibility = overlays.map((overlay) => [overlay, overlay.style.visibility] as const)
     for (const overlay of overlays) overlay.style.visibility = 'hidden'
     try {
@@ -430,7 +430,7 @@ async function runAction(
   if (control.disabled) return
   // Snapshot the footer's prior enabled state so a control that was already
   // disabled (an unready merge, an empty selection) stays disabled afterwards.
-  const footer = [...handle.actions.children].filter(
+  const footer = Array.from(handle.actions.children).filter(
     (node): node is HTMLButtonElement => node instanceof HTMLButtonElement,
   )
   const prior = footer.map((node) => [node, node.disabled] as const)
@@ -1435,7 +1435,7 @@ export function openDialog(host: DialogHost, request: DialogRequest): void {
       openSearchHelp(host, request.context)
       return
     case 'workflow_editor':
-      openWorkflowEditor(host, request)
+      openWorkflowEditor(host, request.workflow)
       return
     case 'delete_workflow':
       if (request.id) openDeleteWorkflow(host, request.id)

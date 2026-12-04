@@ -15,7 +15,7 @@ import type { SpindleFrontendContext } from 'lumiverse-spindle-types'
 import { MutationExecutor } from './mutations/executor'
 import { CharacterRepository } from './repository'
 import { SpindleRpc } from './rpc'
-import { TagManagerStore } from './store'
+import { TagManagerStore, type Section } from './store'
 import { renderCharactersSection } from './ui/characters-section'
 import { requestDialog } from './ui/dialog-host'
 import type { DialogHost } from './ui/dialogs'
@@ -128,9 +128,9 @@ export function setupApp(ctx: SpindleFrontendContext): () => void {
     renderFailurePanel: (container) => sections.mountFailurePanel(renderFailurePanel, container),
     renderWorkflowsSection: (container) => sections.mountSection(renderWorkflowsSection, container),
     openDialog: (request) => openDialogInHost(dialogHost, request),
-    onShowSearchHelp: (context) => {
-      // The dialogs module owns the presentation; the shell only decides when.
-      requestDialog({ kind: 'search_help', context })
+    onShowSearchHelp: (context: Section) => {
+      // The dialogs module only supports search_help for tags/characters.
+      requestDialog({ kind: 'search_help', context: context as 'tags' | 'characters' })
     },
   })
 

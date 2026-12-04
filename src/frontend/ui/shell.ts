@@ -24,7 +24,7 @@
  * the offset is carried across.
  */
 
-import type { TagManagerStore, StoreView } from '../store'
+import type { TagManagerStore, StoreView, Section } from '../store'
 import {
   button,
   clear,
@@ -67,7 +67,7 @@ export interface ShellOptions {
   /** Open a dialog by kind. Implemented by the dialogs module. */
   openDialog: (request: DialogRequest) => void
   /** Search help popover content. */
-  onShowSearchHelp: (context: 'tags' | 'characters') => void
+  onShowSearchHelp: (context: Section) => void
   /** Render the Workflows section into the given container. */
   renderWorkflowsSection: (container: HTMLElement) => void
 }

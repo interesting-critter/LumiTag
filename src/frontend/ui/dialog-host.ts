@@ -371,9 +371,8 @@ export function openOverlay(
   closeButton.setAttribute('style', CLOSE_STYLE)
   panel.insertBefore(closeButton, heading)
 
-  const focusables = (): HTMLElement[] => [
-    ...panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-  ]
+  const focusables = (): HTMLElement[] =>
+    Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
 
   disposers.push(
     on(element, 'keydown', (ev) => {
