@@ -2189,4 +2189,85 @@ export const LUMITAG_CSS = `
 .lt-toolbar__filter-field .lt-selectfield,
 .lt-toolbar__filter-field .lt-select { min-width: 0; width: 100%; }
 
+/* ================================================================== */
+/* 19. Workflows panel                                                */
+/* ================================================================== */
+
+.lt-workflows {
+  padding: 0;
+}
+
+.lt-workflows__toolbar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.lt-workflows__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lt-workflow-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border: 1px solid var(--lumiverse-border-hover, var(--lumiverse-border, CanvasText));
+  border-radius: var(--lumiverse-radius-md, 8px);
+  background: var(--lumiverse-panel-bg, var(--lumiverse-fill, Canvas));
+}
+
+.lt-workflow-row__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.lt-workflow-row__name {
+  font-weight: 600;
+  font-size: max(14px, calc(12px * var(--lumiverse-font-scale, 1)));
+}
+
+.lt-workflow-row__summary {
+  font-size: max(12px, calc(10px * var(--lumiverse-font-scale, 1)));
+  opacity: 0.8;
+  margin-top: 4px;
+}
+
+.lt-workflow-row__actions {
+  display: flex;
+  gap: 6px;
+}
+
+.lt-workflows__empty,
+.lt-empty-state {
+  padding: 24px;
+  text-align: center;
+}
+
+.lt-workflow-editor__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+  font-size: max(14px, calc(12px * var(--lumiverse-font-scale, 1)));
+}
+
+.lt-workflow-editor__rule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.lt-workflow-editor__rule input.lt-input {
+  flex: 1 1 auto;
+  min-width: 140px;
+}
+
+.lt-workflow-editor__rules {
+  margin-bottom: 16px;
+}
 }`

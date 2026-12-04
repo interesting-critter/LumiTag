@@ -52,6 +52,8 @@ export type DialogRequest =
   | { kind: 'bulk_assign_review' }
   | { kind: 'bulk_unassign_review' }
   | { kind: 'search_help'; context: 'tags' | 'characters' }
+  | { kind: 'workflow_editor'; workflow?: import('../../shared/workflow').Workflow }
+  | { kind: 'delete_workflow'; id: string }
 
 export interface ShellOptions {
   root: HTMLElement
@@ -66,11 +68,14 @@ export interface ShellOptions {
   openDialog: (request: DialogRequest) => void
   /** Search help popover content. */
   onShowSearchHelp: (context: 'tags' | 'characters') => void
+  /** Render the Workflows section into the given container. */
+  renderWorkflowsSection: (container: HTMLElement) => void
 }
 
 const SECTIONS = [
   { id: 'tags', label: 'Tags' },
   { id: 'characters', label: 'Characters' },
+  { id: 'workflows', label: 'Workflows' },
 ] as const
 
 /** `HH:MM:SS` in the user's locale, or a dash before the first load. */
@@ -486,7 +491,8 @@ export function renderShell(options: ShellOptions): { destroy(): void } {
     }
 
     if (view.section === 'tags') options.renderTagsSection(host)
-    else options.renderCharactersSection(host)
+    else if (view.section === 'characters') options.renderCharactersSection(host)
+    else if (view.section === 'workflows') options.renderWorkflowsSection(host)
   }
 
   const destroy = (): void => {

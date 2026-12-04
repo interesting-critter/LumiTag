@@ -24,6 +24,7 @@ import { renderFailurePanel } from './ui/failure-panel'
 import { renderShell } from './ui/shell'
 import { LUMITAG_CSS } from './ui/styles'
 import { renderTagsSection } from './ui/tags-section'
+import { renderWorkflowsSection } from './ui/workflows-section'
 
 /** What every section renderer returns: a disposer for its own listeners. */
 type SectionHandle = { destroy(): void }
@@ -125,6 +126,7 @@ export function setupApp(ctx: SpindleFrontendContext): () => void {
     renderTagsSection: (container) => sections.mountSection(renderTagsSection, container),
     renderCharactersSection: (container) => sections.mountSection(renderCharactersSection, container),
     renderFailurePanel: (container) => sections.mountFailurePanel(renderFailurePanel, container),
+    renderWorkflowsSection: (container) => sections.mountSection(renderWorkflowsSection, container),
     openDialog: (request) => openDialogInHost(dialogHost, request),
     onShowSearchHelp: (context) => {
       // The dialogs module owns the presentation; the shell only decides when.

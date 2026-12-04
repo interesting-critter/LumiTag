@@ -47,12 +47,14 @@ import {
 } from './mutations/planner'
 import type { CharacterRepository } from './repository'
 import { matchesCountFilter, parseCountFilter } from './count-filter'
+import type { Workflow, WorkflowRule, WorkflowMergeRule, WorkflowDeleteRule } from '../shared/workflow'
+import { loadWorkflows, saveWorkflows } from './workflow-storage'
 
 // ---------------------------------------------------------------------------
 // Public view contract
 // ---------------------------------------------------------------------------
 
-export type Section = 'tags' | 'characters'
+export type Section = 'tags' | 'characters' | 'workflows'
 
 export type LoadState = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -175,6 +177,8 @@ export interface StoreView {
   activeFilterTagKeys: string[]
   selectedCharacterIds: string[]
   selectedAssignTagKeys: string[]
+  /** Saved workflows, newest last. */
+  workflows: Workflow[]
   // Reports
   reports: OperationReport[]
   activeReportOpId: string | null
@@ -258,8 +262,19 @@ export interface TagManagerActions {
   retryOne(opId: string, mutationId: string): Promise<void>
   retryGroup(opId: string, groupKey: string): Promise<void>
   retryAll(opId: string): Promise<void>
+  retryOne(opId: string, mutationId: string): Promise<void>
+  retryGroup(opId: string, groupKey: string): Promise<void>
+  retryAll(opId: string): Promise<void>
   dismissReport(opId: string): void
   showReport(opId: string | null): void
+
+  /** Workflows */
+  setWorkflows(workflows: readonly Workflow[]): void
+  addWorkflow(workflow: Workflow): void
+  updateWorkflow(id: string, patch: { name?: string; rules?: readonly WorkflowRule[] }): void
+  deleteWorkflow(id: string): void
+  runWorkflow(id: string): Promise<void>
+
   /** Search-help sections for a section, straight from the shared source. */
   searchHelp(context: 'tags' | 'characters'): SearchHelpSection[]
 }
@@ -285,6 +300,43 @@ function readTags(character: LumiTagCharacter): string[] {
 function nameKey(character: LumiTagCharacter): string {
   const name = readName(character).toLowerCase()
   return name !== '' ? name : `￿${character.id}`
+}
+
+/** Compare two arrays element-by-element; true if equal. */
+function sameArray(a: readonly unknown[], b: readonly unknown[]): boolean {
+  if (!Array.isArray(a) || !Array.isArray(b)) return false
+  for (let i = 0; i < a.length && i < b.length; i++) {
+    if (a[i] !== b[i]) return false
+  }
+  return a.length === b.length
+}
+
+/** Compare two workflows by identity (id, name, rules, timestamps). */
+function sameWorkflow(a: Workflow, b: Workflow): boolean {
+  if (a.id !== b.id) return false
+  if (a.name !== b.name) return false
+  if (JSON.stringify(a.rules) !== JSON.stringify(b.rules)) return false
+  return a.createdAt === b.createdAt && a.updatedAt === b.updatedAt
+}
+
+/** Compare two arrays element-by-element; true if equal. */
+function sameArray(a: readonly unknown[], b: readonly unknown[]): boolean {
+  if (!Array.isArray(a) || !Array.isArray(b)) return false
+  for (let i = 0; i < a.length && i < b.length; i++) {
+    if (a[i] !== b[i]) return false
+  }
+  return a.length === b.length
+}
+
+/** Compare two workflows by id, name, rules, createdAt/updatedAt. */
+function sameWorkflow(
+  a: Workflow,
+  b: Workflow,
+): boolean {
+  if (a.id !== b.id) return false
+  if (a.name !== b.name) return false
+  if (JSON.stringify(a.rules) !== JSON.stringify(b.rules)) return false
+  return a.createdAt === b.createdAt && a.updatedAt === b.updatedAt
 }
 
 function compareStrings(a: string, b: string): number {
@@ -362,6 +414,7 @@ function initialState(): StoreState {
     activeFilterTagKeys: new Set(),
     selectedCharacterIds: new Set(),
     selectedAssignTagKeys: new Set(),
+    workflows: [] as Workflow[],
     reports: [],
     activeReportOpId: null,
   }
@@ -410,6 +463,12 @@ export class TagManagerStore {
   constructor(repo: CharacterRepository, executor: MutationExecutor) {
     this.repo = repo
     this.executor = executor
+    // Workflows are persisted locally and independent of character loading.
+    try {
+      this.state.workflows = loadWorkflows(typeof localStorage === 'object' ? localStorage : undefined)
+    } catch {
+      this.state.workflows = []
+    }
     this.snapshot = this.computeView()
   }
 
@@ -1022,6 +1081,7 @@ export class TagManagerStore {
       activeReportOpId: s.activeReportOpId,
       untaggedCount: s.characters.reduce((n, c) => (readTags(c).length === 0 ? n + 1 : n), 0),
       lastRefreshedAt: s.lastRefreshedAt,
+      workflows: s.workflows.slice(),
     }
   }
 
@@ -1391,6 +1451,57 @@ export class TagManagerStore {
       if (opId !== null && !this.state.reports.some((r) => r.opId === opId)) return
       this.state.activeReportOpId = opId
       this.commit()
+    },
+
+    setWorkflows: (workflows) => {
+      const next = Array.isArray(workflows) ? workflows.slice() : []
+      if (sameArray(this.state.workflows, next)) return
+      this.state.workflows = next
+      this.commit()
+      saveWorkflows(this.state.workflows)
+    },
+
+    addWorkflow: (workflow) => {
+      if (!workflow || typeof workflow !== 'object') return
+      this.state.workflows.push(workflow)
+      this.commit()
+      saveWorkflows(this.state.workflows)
+    },
+
+    updateWorkflow: (id, patch) => {
+      const at = this.state.workflows.findIndex((w) => w.id === id)
+      if (at < 0) return
+      const current = this.state.workflows[at]
+      const next: Workflow = {
+        ...current,
+        ...(typeof patch.name === 'string' ? { name: patch.name } : {}),
+        ...(Array.isArray(patch.rules) ? { rules: patch.rules.slice() } : {}),
+        updatedAt: Date.now(),
+      }
+      if (sameWorkflow(current, next)) return
+      this.state.workflows[at] = next
+      this.commit()
+      saveWorkflows(this.state.workflows)
+    },
+
+    deleteWorkflow: (id) => {
+      const before = this.state.workflows.length
+      this.state.workflows = this.state.workflows.filter((w) => w.id !== id)
+      if (this.state.workflows.length === before) return
+      this.commit()
+      saveWorkflows(this.state.workflows)
+    },
+
+    runWorkflow: async (id) => {
+      const workflow = this.state.workflows.find((w) => w.id === id)
+      if (!workflow) return
+      for (const rule of workflow.rules) {
+        if (rule.op === 'merge') {
+          await this.runMergeTags(rule.primaryTag, rule.targetTags)
+        } else {
+          await this.runDeleteTags(rule.targetTags)
+        }
+      }
     },
 
     searchHelp: (context) => getSearchHelpSections(context),

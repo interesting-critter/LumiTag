@@ -90,6 +90,7 @@ import {
   text,
 } from './dom'
 import type { DialogRequest } from './shell'
+import { openWorkflowEditor } from './workflow-editor'
 
 // ---------------------------------------------------------------------------
 // Host contract
@@ -1433,6 +1434,12 @@ export function openDialog(host: DialogHost, request: DialogRequest): void {
     case 'search_help':
       openSearchHelp(host, request.context)
       return
+    case 'workflow_editor':
+      openWorkflowEditor(host, request)
+      return
+    case 'delete_workflow':
+      if (request.id) openDeleteWorkflow(host, request.id)
+      return
     default:
       return
   }
@@ -1459,4 +1466,44 @@ export function installDialogHost(host: DialogHost): () => void {
     // store that is being torn down.
     clearDialogOpener()
   }
+}
+
+// ---------------------------------------------------------------------------
+// Workflow dialogs
+// ---------------------------------------------------------------------------
+
+/** Delete a workflow after confirmation. */
+function openDeleteWorkflow(host: DialogHost, id: string): void {
+  const { store } = host
+  const workflow = store.view.workflows.find((w) => w.id === id)
+  if (!workflow) return
+
+  const handle = openOverlay(
+    host.root,
+    `Delete workflow: ${workflow.name}`,
+    'This cannot be undone.',
+  )
+
+  const body = el('div')
+  body.appendChild(
+    el('p', { class: 'lt-dialog__desc' }, [
+      `Delete the workflow "${workflow.name}"? It has ${workflow.rules.length} rule(s).`,
+    ]),
+  )
+  handle.replaceBody(body)
+
+  const confirmBtn = button('Delete', {
+    variant: 'danger',
+    onClick: () => {
+      store.actions.deleteWorkflow(id)
+      handle.close()
+    },
+  })
+
+  const cancelBtn = button('Cancel', {
+    variant: 'default',
+    onClick: () => handle.close(),
+  })
+
+  setActions(handle, cancelBtn, confirmBtn)
 }
